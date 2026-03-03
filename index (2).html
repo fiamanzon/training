@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<title>Fiame's Training Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'DM Sans',sans-serif;background:#f5f3ef;color:#1a1a2e;min-height:100vh;padding-bottom:90px}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#ddd;border-radius:2px}
+.wrap{max-width:480px;margin:0 auto;padding:20px 16px 0}
+.card{background:#fff;border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04)}
+.btn{cursor:pointer;border:none;border-radius:10px;padding:9px 16px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:13px;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{filter:brightness(.95);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.tabs{display:flex;gap:4px;background:#ede9e3;padding:4px;border-radius:12px;margin-bottom:16px}
+.tab{cursor:pointer;padding:8px 0;border-radius:9px;font-weight:600;font-size:11px;letter-spacing:.04em;text-transform:uppercase;border:none;background:transparent;color:#bbb;transition:all .2s;flex:1;font-family:'DM Sans',sans-serif}
+.tab.on{background:#1a1a2e;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.wrow{display:flex;align-items:flex-start;gap:12px;padding:13px 15px;border-radius:14px;margin-bottom:8px;border:2px solid transparent;transition:all .18s;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.05);cursor:pointer}
+.wrow:hover{box-shadow:0 4px 16px rgba(0,0,0,.09);transform:translateY(-1px)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.38);backdrop-filter:blur(5px);display:none;align-items:flex-end;justify-content:center;z-index:99}
+.overlay.open{display:flex}
+@media(min-width:500px){.overlay{align-items:center;padding:20px}}
+.modal{background:#fff;border-radius:20px 20px 0 0;padding:24px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;box-shadow:0 -8px 40px rgba(0,0,0,.12)}
+@media(min-width:500px){.modal{border-radius:20px}}
+.form-label{font-size:12px;font-weight:600;color:#888;letter-spacing:.04em;margin-bottom:4px;display:block;margin-top:12px}
+.form-label:first-child{margin-top:0}
+input[type=number],input[type=date],textarea,select{background:#f8f6f2;border:1.5px solid #e8e4de;border-radius:10px;color:#1a1a2e;padding:10px 12px;font-family:'DM Sans',sans-serif;font-size:13px;width:100%}
+textarea{resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#0ea5e9;background:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fab{position:fixed;bottom:24px;right:20px;width:56px;height:56px;border-radius:50%;background:#1a1a2e;color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,.25);border:none;transition:all .2s;z-index:50}
+.fab:hover{transform:scale(1.08)}
+.hidden{display:none!important}
+.chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.check-btn{width:32px;height:32px;border-radius:50%;border:2px solid #ddd;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .18s;flex-shrink:0;font-size:14px;font-weight:700;background:transparent}
+.check-btn:hover{transform:scale(1.12)}
+.close-btn{background:none;border:none;cursor:pointer;font-size:22px;color:#ccc;padding:4px;line-height:1}
+.zone-btn{flex:1;padding:8px 4px;border-radius:8px;border:2px solid #eee;background:#f8f6f2;font-family:'DM Sans',sans-serif;font-weight:600;font-size:13px;cursor:pointer;transition:all .15s}
+.sec-label{font-size:11px;font-weight:700;color:#bbb;letter-spacing:.08em;text-transform:uppercase;padding:12px 2px 6px;display:block}
+.empty-state{text-align:center;padding:40px 20px;color:#bbb}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.pulse{animation:pulse 2s infinite}
+@keyframes countUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.count-anim{animation:countUp .5s ease forwards}
+
+/* ── Dashboard stat cards ── */
+.stat-hero{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat-card{border-radius:16px;padding:16px;position:relative;overflow:hidden}
+.stat-num{font-family:'Bebas Neue',sans-serif;font-size:52px;line-height:1;letter-spacing:-.01em}
+.stat-lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-top:2px;opacity:.7}
+.stat-icon{position:absolute;right:12px;top:10px;font-size:32px;opacity:.18}
+
+/* ── Race info strip ── */
+.race-strip{background:#1a1a2e;border-radius:16px;padding:14px 18px;color:#fff;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.race-num{font-family:'Bebas Neue',sans-serif;font-size:42px;line-height:1;letter-spacing:-.01em}
+.race-lbl{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;opacity:.5;margin-top:1px}
+.race-divider{width:1px;background:rgba(255,255,255,.12);align-self:stretch;margin:0 4px}
+
+/* ── Discipline totals ── */
+.disc-total-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.disc-box{border-radius:14px;padding:12px 10px;text-align:center}
+.disc-box-num{font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1;letter-spacing:.01em}
+.disc-box-unit{font-size:10px;font-weight:700;letter-spacing:.06em;opacity:.6;margin-top:1px}
+.disc-box-lbl{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-top:4px;opacity:.75}
+
+/* ── Weekly calendar ── */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-day-hdr{font-size:10px;font-weight:700;color:#bbb;text-align:center;padding:4px 0;letter-spacing:.04em}
+.cal-cell{border-radius:8px;min-height:38px;padding:3px;position:relative;cursor:pointer;transition:all .15s;border:1.5px solid transparent}
+.cal-cell:hover{transform:scale(1.04)}
+.cal-cell-date{font-size:9px;font-weight:700;color:#bbb;line-height:1;margin-bottom:2px}
+.cal-dot{width:6px;height:6px;border-radius:50%;margin:1px auto}
+
+/* ── Monthly calendar ── */
+.month-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:6px}
+.mcal-hdr{font-size:9px;font-weight:700;color:#bbb;text-align:center;padding:3px 0;letter-spacing:.04em;text-transform:uppercase}
+.mcal-cell{border-radius:6px;min-height:44px;padding:3px 2px;border:1.5px solid #f0ede8;transition:all .12s;cursor:pointer;position:relative}
+.mcal-cell:hover{border-color:#ddd}
+.mcal-cell.empty{background:transparent;border-color:transparent;cursor:default}
+.mcal-cell.today-cell{border-color:#0ea5e9 !important;background:#f0f9ff}
+.mcal-cell-num{font-size:10px;font-weight:700;color:#bbb;line-height:1;margin-bottom:2px;text-align:center}
+.mcal-icons{display:flex;flex-wrap:wrap;gap:1px;justify-content:center}
+
+/* ── Totals table ── */
+.totals-table{width:100%;border-collapse:collapse}
+.totals-table th{font-size:10px;font-weight:700;color:#bbb;letter-spacing:.08em;text-transform:uppercase;padding:6px 8px;text-align:left;border-bottom:1px solid #f0ede8}
+.totals-table td{font-size:13px;padding:8px 8px;border-bottom:1px solid #f8f6f2;font-weight:500}
+.totals-table tr:last-child td{border-bottom:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+    <div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:11px;color:#bbb;letter-spacing:.2em">IRONMAN 70.3</div>
+      <h1 style="font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:.02em;line-height:1">FIAME'S TRAINING</h1>
+      <div id="hdr-date" style="font-size:12px;color:#bbb;margin-top:2px;font-style:italic"></div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:10px;color:#bbb;font-weight:600;letter-spacing:.08em;text-transform:uppercase">Next Race</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:#1a1a2e;letter-spacing:.04em">SUBIC · JUN 7</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab on"  onclick="setTab('dash')">Dashboard</button>
+    <button class="tab"     onclick="setTab('today')">Today</button>
+    <button class="tab"     onclick="setTab('upcoming')">Upcoming</button>
+    <button class="tab"     onclick="setTab('history')">History</button>
+  </div>
+
+  <div id="panel-dash"></div>
+  <div id="panel-today"    class="hidden"></div>
+  <div id="panel-upcoming" class="hidden"></div>
+  <div id="panel-history"  class="hidden"></div>
+</div>
+
+<button class="fab" onclick="openAdd()">＋</button>
+
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+// ── CONSTANTS ──────────────────────────────────────────────
+const DISC       = ['swim','bike','run','strength','other'];
+const DISC_ICON  = {swim:'🏊',bike:'🚴',run:'🏃',strength:'💪',other:'⚡'};
+const DISC_COLOR = {swim:'#0ea5e9',bike:'#f59e0b',run:'#10b981',strength:'#8b5cf6',other:'#f43f5e'};
+const DISC_BG    = {swim:'#e0f2fe',bike:'#fef3c7',run:'#d1fae5',strength:'#ede9fe',other:'#ffe4e6'};
+const ZONE_COLOR = {'Z1':'#10b981','Z2':'#f59e0b','Z3':'#ef4444','Z1-Z2':'#84cc16','Z2-Z3':'#f97316','Z1-Z3':'#06b6d4','—':'#ccc'};
+const ZONES      = ['Z1','Z2','Z3','Z1-Z2','Z2-Z3','Z1-Z3','—'];
+function zoneColor(z){ return ZONE_COLOR[z]||'#aaa'; }
+const RACE_DATE  = '2026-06-07';
+const DAY_NAMES  = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTH_NAMES= ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+// ── STATE ──────────────────────────────────────────────────
+let workouts = [];
+let currentTab = 'dash';
+let modalMode  = null;
+let modalId    = null;
+
+function save() { try{localStorage.setItem('ft2_workouts',JSON.stringify(workouts));}catch(e){} }
+function load() {
+  try{
+    const s=localStorage.getItem('ft2_workouts');
+    workouts = s ? JSON.parse(s) : starter();
+  }catch(e){ workouts=starter(); }
+}
+function starter() {
+  return [];
+}
+
+// ── HELPERS ────────────────────────────────────────────────
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+function todayISO(){ return new Date().toISOString().split('T')[0]; }
+function daysLeft(){ return Math.max(0,Math.ceil((new Date(RACE_DATE)-new Date(todayISO()))/86400000)); }
+function fmt(iso,opts){ return new Date(iso+'T12:00:00').toLocaleDateString('en-US',opts); }
+function dayAbbr(iso){ return DAY_NAMES[new Date(iso+'T12:00:00').getDay()]; }
+function monOf(iso){
+  const d=new Date(iso+'T12:00:00'),day=d.getDay();
+  d.setDate(d.getDate()+(day===0?-6:1-day));
+  return d.toISOString().split('T')[0];
+}
+function weekLabel(mon){
+  const end=new Date(mon+'T12:00:00'); end.setDate(end.getDate()+6);
+  return fmt(mon,{month:'short',day:'numeric'})+' – '+fmt(end.toISOString().split('T')[0],{month:'short',day:'numeric'});
+}
+function groupBy(arr,fn){ return arr.reduce((a,x)=>{ const k=fn(x);(a[k]=a[k]||[]).push(x);return a; },{}); }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtMins(m){
+  if(!m) return '—';
+  const h=Math.floor(m/60),mi=Math.round(m%60);
+  return h>0?(mi>0?`${h}h ${mi}m`:`${h}h`):`${mi}m`;
+}
+function fmtDist(v,u){
+  if(!v) return '—';
+  const n=Math.round(v*10)/10;
+  return n+(u||'km');
+}
+
+// ── DERIVED ────────────────────────────────────────────────
+function derived(){
+  const td=todayISO();
+  const done  = workouts.filter(w=>w.status==='done');
+  const missed= workouts.filter(w=>w.status==='skip');
+  const past  = workouts.filter(w=>w.date< td).sort((a,b)=>b.date.localeCompare(a.date));
+  const todayWks = workouts.filter(w=>w.date===td);
+  const upcoming = workouts.filter(w=>w.date> td).sort((a,b)=>a.date.localeCompare(b.date));
+  let streak=0;
+  for(const w of past){ if(w.status==='done') streak++; else break; }
+  return {td,done,missed,past,todayWks,upcoming,streak};
+}
+
+// totals helpers
+function sumMins(arr){ return arr.reduce((s,w)=>s+(parseFloat(w.duration_min)||0),0); }
+function sumDist(arr,disc,unit){
+  return arr.filter(w=>w.d===disc&&w.status==='done'&&w.distance_val&&(unit?w.distance_unit===unit:true))
+            .reduce((s,w)=>s+(parseFloat(w.distance_val)||0),0);
+}
+function discTotals(arr){
+  // returns {swim:{km,m,mins}, bike:{km,mi,mins}, run:{km,mi,mins}}
+  const done=arr.filter(w=>w.status==='done');
+  return {
+    swim:{ mins:sumMins(done.filter(w=>w.d==='swim')),
+           m:done.filter(w=>w.d==='swim'&&w.distance_val&&w.distance_unit==='m').reduce((s,w)=>s+(parseFloat(w.distance_val)||0),0),
+           km:done.filter(w=>w.d==='swim'&&w.distance_val&&w.distance_unit==='km').reduce((s,w)=>s+(parseFloat(w.distance_val)||0),0) },
+    bike:{ mins:sumMins(done.filter(w=>w.d==='bike')),
+           km:done.filter(w=>w.d==='bike'&&w.distance_val).reduce((s,w)=>s+(parseFloat(w.distance_val)||0),0) },
+    run: { mins:sumMins(done.filter(w=>w.d==='run')),
+           km:done.filter(w=>w.d==='run'&&w.distance_val).reduce((s,w)=>s+(parseFloat(w.distance_val)||0),0) },
+  };
+}
+function discTotalsHTML(t, compact){
+  const rows=[
+    {d:'swim',  icon:'🏊', color:DISC_COLOR.swim,  bg:DISC_BG.swim,
+     dist: t.swim.m>0 ? fmtDist(t.swim.m,'m') : t.swim.km>0 ? fmtDist(t.swim.km,'km') : '—',
+     time: fmtMins(t.swim.mins)},
+    {d:'bike',  icon:'🚴', color:DISC_COLOR.bike,  bg:DISC_BG.bike,
+     dist: fmtDist(t.bike.km,'km'), time:fmtMins(t.bike.mins)},
+    {d:'run',   icon:'🏃', color:DISC_COLOR.run,   bg:DISC_BG.run,
+     dist: fmtDist(t.run.km,'km'),  time:fmtMins(t.run.mins)},
+  ];
+  if(compact){
+    return `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">
+    ${rows.map(r=>`<div style="background:${r.bg};border-radius:12px;padding:10px 6px;text-align:center">
+      <div style="font-size:18px">${r.icon}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:${r.color};line-height:1.1">${r.dist}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:14px;color:${r.color};opacity:.7">${r.time}</div>
+    </div>`).join('')}
+    </div>`;
+  }
+  return `<table class="totals-table" style="margin-top:8px">
+    <thead><tr>
+      <th></th><th>Distance</th><th>Time</th>
+    </tr></thead>
+    <tbody>
+    ${rows.map(r=>`<tr>
+      <td><span style="font-size:16px">${r.icon}</span> <span style="font-weight:700;color:${r.color};text-transform:capitalize">${r.d}</span></td>
+      <td style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:${r.color}">${r.dist}</td>
+      <td style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:${r.color}">${r.time}</td>
+    </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ── RENDER ALL ─────────────────────────────────────────────
+function renderAll(){
+  document.getElementById('hdr-date').textContent = fmt(todayISO(),{weekday:'long',month:'long',day:'numeric'});
+  if(currentTab==='dash')     renderDash();
+  if(currentTab==='today')    renderToday();
+  if(currentTab==='upcoming') renderUpcoming();
+  if(currentTab==='history')  renderHistory();
+}
+
+// ── DASHBOARD ──────────────────────────────────────────────
+function renderDash(){
+  const {done,missed,streak} = derived();
+  const days  = daysLeft();
+  const weeks = Math.ceil(days/7);
+  const td = todayISO();
+
+  // overall totals (all-time done)
+  const t = discTotals(workouts);
+  const totalMinsAll = sumMins(workouts.filter(w=>w.status==='done'));
+
+  const el = document.getElementById('panel-dash');
+  el.innerHTML = `
+
+  <!-- ── STAT HERO ── -->
+  <div class="stat-hero">
+    <div class="stat-card" style="background:#dbeafe;grid-column:span 1">
+      <div class="stat-icon">✅</div>
+      <div class="stat-num" style="color:#1d4ed8">${done.length}</div>
+      <div class="stat-lbl" style="color:#1d4ed8">Workouts Done</div>
+    </div>
+    <div class="stat-card" style="background:#fee2e2">
+      <div class="stat-icon">❌</div>
+      <div class="stat-num" style="color:#dc2626">${missed.length}</div>
+      <div class="stat-lbl" style="color:#dc2626">Missed</div>
+    </div>
+  </div>
+
+  <div class="stat-hero" style="margin-bottom:12px">
+    <div class="stat-card" style="background:#fef3c7">
+      <div class="stat-icon">🔥</div>
+      <div class="stat-num" style="color:#d97706">${streak}</div>
+      <div class="stat-lbl" style="color:#d97706">Day Streak</div>
+    </div>
+    <div class="stat-card" style="background:#f3e8ff">
+      <div class="stat-icon">⏱</div>
+      <div class="stat-num" style="color:#7c3aed;font-size:${totalMinsAll>=600?'38px':'52px'}">${fmtMins(totalMinsAll)}</div>
+      <div class="stat-lbl" style="color:#7c3aed">Total Time</div>
+    </div>
+  </div>
+
+  <!-- ── RACE STRIP ── -->
+  <div class="race-strip" style="margin-bottom:12px">
+    <div style="text-align:center;flex:1">
+      <div class="race-num" style="color:#60a5fa">${days}</div>
+      <div class="race-lbl">Days to Race</div>
+    </div>
+    <div class="race-divider"></div>
+    <div style="text-align:center;flex:1">
+      <div class="race-num" style="color:#34d399">${weeks}</div>
+      <div class="race-lbl">Weeks to Race</div>
+    </div>
+    <div class="race-divider"></div>
+    <div style="text-align:center;flex:1">
+      <div style="font-size:11px;color:rgba(255,255,255,.5);font-weight:600;letter-spacing:.08em;text-transform:uppercase">Race Date</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:#fff;letter-spacing:.04em;margin-top:2px">JUN 7 2026</div>
+      <div style="font-size:10px;color:rgba(255,255,255,.4);margin-top:1px">SUBIC</div>
+    </div>
+  </div>
+
+  <!-- ── OVERALL TOTALS ── -->
+  <div class="card" style="padding:16px;margin-bottom:12px">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:.05em;margin-bottom:2px">Overall Totals</div>
+    <div style="font-size:11px;color:#bbb;margin-bottom:4px">All completed sessions since day 1</div>
+    ${discTotalsHTML(t, false)}
+  </div>
+
+  <!-- ── THIS WEEK PREVIEW ── -->
+  ${renderThisWeekCard()}
+  `;
+}
+
+function renderThisWeekCard(){
+  const td = todayISO();
+  const mon = monOf(td);
+  const weekWks = workouts.filter(w=>monOf(w.date)===mon);
+  if(!weekWks.length) return `<div class="card" style="padding:16px;text-align:center;color:#bbb">
+    <div style="font-size:24px;margin-bottom:6px">📅</div>
+    <div style="font-weight:600">No workouts this week yet</div>
+    <div style="font-size:12px;margin-top:4px">Tap + to add your sessions</div>
+  </div>`;
+
+  const t = discTotals(weekWks);
+  const done = weekWks.filter(w=>w.status==='done').length;
+  const total = weekWks.length;
+
+  // build 7-day mini strip
+  let strip = `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:10px 0">`;
+  for(let i=0;i<7;i++){
+    const d=new Date(mon+'T12:00:00'); d.setDate(d.getDate()+i);
+    const iso=d.toISOString().split('T')[0];
+    const dayWks=weekWks.filter(w=>w.date===iso);
+    const isT=iso===td;
+    const allDone=dayWks.length&&dayWks.every(w=>w.status==='done');
+    const hasSkip=dayWks.some(w=>w.status==='skip');
+    const bg=allDone?'#dbeafe':hasSkip?'#fee2e2':dayWks.length?'#f8f6f2':'#f8f6f2';
+    const border=isT?'#0ea5e9':allDone?'#93c5fd':hasSkip?'#fca5a5':'#f0ede8';
+    strip+=`<div style="border-radius:8px;padding:4px 2px;background:${bg};border:1.5px solid ${border};text-align:center;min-height:44px">
+      <div style="font-size:9px;font-weight:700;color:${isT?'#0ea5e9':'#bbb'};margin-bottom:2px">${DAY_NAMES[(d.getDay())]}</div>
+      <div style="font-size:8px;color:${isT?'#0ea5e9':'#ccc'};font-weight:600;margin-bottom:2px">${d.getDate()}</div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:1px">
+        ${dayWks.map(w=>`<span style="font-size:10px">${DISC_ICON[w.d]}</span>`).join('')}
+        ${!dayWks.length?'<span style="font-size:9px;color:#eee">—</span>':''}
+      </div>
+    </div>`;
+  }
+  strip+='</div>';
+
+  return `<div class="card" style="padding:16px;margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:.05em">This Week</div>
+      <div style="font-size:12px;color:#bbb;font-weight:600">${done}/${total} done · ${weekLabel(mon)}</div>
+    </div>
+    ${strip}
+    ${discTotalsHTML(t,true)}
+  </div>`;
+}
+
+// ── TODAY ──────────────────────────────────────────────────
+function renderToday(){
+  const {todayWks} = derived();
+  const el = document.getElementById('panel-today');
+  if(!todayWks.length){
+    el.innerHTML=`<div class="empty-state card">
+      <div style="font-size:48px;margin-bottom:10px">🌴</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:.05em">REST DAY</div>
+      <div style="font-size:13px;margin-top:4px">Recovery is part of the plan</div>
+      <button class="btn" style="margin-top:16px;background:#1a1a2e;color:#fff" onclick="openAdd()">+ Add a workout</button>
+    </div>`;
+  } else {
+    el.innerHTML=`<div style="font-size:13px;font-weight:600;color:#888;margin-bottom:10px">Today's workouts</div>`
+      +todayWks.map(w=>wrowHTML(w)).join('');
+  }
+}
+
+// ── UPCOMING ───────────────────────────────────────────────
+function renderUpcoming(){
+  const {upcoming} = derived();
+  const el = document.getElementById('panel-upcoming');
+  if(!upcoming.length){
+    el.innerHTML=`<div class="empty-state card">
+      <div style="font-size:36px;margin-bottom:8px">📅</div>
+      <div style="font-weight:600;color:#888">No upcoming workouts</div>
+      <div style="font-size:13px;margin-top:4px">Tap + to add your schedule</div>
+    </div>`;
+    return;
+  }
+  const byWeek=groupBy(upcoming,w=>monOf(w.date));
+  let html='';
+  Object.keys(byWeek).sort().forEach(mon=>{
+    const items=byWeek[mon];
+    const t=discTotals(items);
+    html+=`<div class="card" style="padding:14px 16px;margin-bottom:12px">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:.04em;margin-bottom:2px">${weekLabel(mon)}</div>
+      ${items.map(w=>wrowHTML(w,{showDate:true})).join('')}
+    </div>`;
+  });
+  el.innerHTML=html;
+}
+
+// ── HISTORY ────────────────────────────────────────────────
+function renderHistory(){
+  const {past} = derived();
+  const el = document.getElementById('panel-history');
+  if(!past.length){
+    el.innerHTML=`<div class="empty-state card">
+      <div style="font-size:36px;margin-bottom:8px">📋</div>
+      <div style="font-weight:600;color:#888">No past workouts yet</div>
+    </div>`;
+    return;
+  }
+
+  // ── Toggle: Weekly / Monthly
+  const mode = el.dataset.mode || 'weekly';
+
+  let html=`
+  <div style="display:flex;gap:4px;background:#ede9e3;padding:4px;border-radius:12px;margin-bottom:16px">
+    <button class="tab ${mode==='weekly'?'on':''}"  onclick="setHistMode('weekly')">Weekly</button>
+    <button class="tab ${mode==='monthly'?'on':''}" onclick="setHistMode('monthly')">Monthly</button>
+  </div>`;
+
+  if(mode==='weekly'){
+    const byWeek=groupBy(past,w=>monOf(w.date));
+    Object.keys(byWeek).sort().reverse().forEach(mon=>{
+      const items=byWeek[mon];
+      const done=items.filter(w=>w.status==='done').length;
+      const skip=items.filter(w=>w.status==='skip').length;
+      const pct=items.length?Math.round(done/items.length*100):0;
+      const perfect=done===items.length&&items.length>0;
+      const t=discTotals(items);
+      const hasTotals=t.swim.mins||t.bike.mins||t.run.mins||t.swim.m||t.swim.km||t.bike.km||t.run.km;
+      html+=`<div class="card" style="padding:14px 16px;margin-bottom:12px;border-left:4px solid ${perfect?'#10b981':skip>0?'#f87171':'#e8e4de'}">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:.04em">${weekLabel(mon)}</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            ${perfect?'<span style="font-size:12px">⭐</span>':''}
+            <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${perfect?'#10b981':skip>0?'#ef4444':'#0ea5e9'}">${pct}%</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+          ${done?`<span style="font-size:11px;font-weight:600;color:#0ea5e9">✓ ${done} done</span>`:''}
+          ${skip?`<span style="font-size:11px;font-weight:600;color:#ef4444">✗ ${skip} missed</span>`:''}
+          ${(items.length-done-skip)?`<span style="font-size:11px;color:#ccc">· ${items.length-done-skip} unlogged</span>`:''}
+          ${perfect?`<span style="font-size:11px;font-weight:700;color:#10b981">Perfect week!</span>`:''}
+        </div>
+        ${hasTotals ? `<div style="border-top:1px solid #f5f3ef;padding-top:10px">${discTotalsHTML(t,true)}</div>` : ''}
+        <div style="margin-top:10px">${items.map(w=>wrowHTML(w,{showDate:true,compact:true})).join('')}</div>
+      </div>`;
+    });
+  } else {
+    // ── MONTHLY CALENDAR VIEW
+    const allWks=[...workouts].sort((a,b)=>a.date.localeCompare(b.date));
+    const byMonth=groupBy(allWks,w=>w.date.slice(0,7));
+    Object.keys(byMonth).sort().reverse().forEach(ym=>{
+      const items=byMonth[ym];
+      const [y,m]=ym.split('-').map(Number);
+      const t=discTotals(items);
+      const done=items.filter(w=>w.status==='done').length;
+      const hasTotals=t.swim.mins||t.bike.mins||t.run.mins||t.swim.m||t.swim.km||t.bike.km||t.run.km;
+      html+=`<div class="card" style="padding:14px 16px;margin-bottom:14px">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.04em;margin-bottom:2px">
+          ${MONTH_NAMES[m-1]} ${y}
+        </div>
+        <div style="font-size:11px;color:#bbb;margin-bottom:8px">${done} sessions completed</div>
+        ${renderMonthCalendar(y,m,items)}
+        ${hasTotals ? `<div style="border-top:1px solid #f5f3ef;padding-top:10px;margin-top:10px">${discTotalsHTML(t,true)}</div>` : ''}
+      </div>`;
+    });
+  }
+
+  el.innerHTML=html;
+  el.dataset.mode=mode;
+}
+
+function setHistMode(m){
+  const el=document.getElementById('panel-history');
+  el.dataset.mode=m;
+  renderHistory();
+}
+
+function renderMonthCalendar(year, month, items){
+  const firstDay = new Date(year,month-1,1).getDay(); // 0=Sun
+  const daysInMonth = new Date(year,month,0).getDate();
+  const td=todayISO();
+
+  // map date→workouts
+  const byDate={};
+  items.forEach(w=>{ (byDate[w.date]=byDate[w.date]||[]).push(w); });
+
+  let html=`<div class="month-cal-grid">`;
+  // headers
+  ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(d=>{
+    html+=`<div class="mcal-hdr">${d}</div>`;
+  });
+  // empty cells before first day
+  for(let i=0;i<firstDay;i++) html+=`<div class="mcal-cell empty"></div>`;
+  // day cells
+  for(let day=1;day<=daysInMonth;day++){
+    const iso=`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const dayWks=byDate[iso]||[];
+    const isT=iso===td;
+    const allDone=dayWks.length&&dayWks.every(w=>w.status==='done');
+    const hasSkip=dayWks.some(w=>w.status==='skip');
+    const bg=allDone?'#eff6ff':hasSkip?'#fff5f5':dayWks.length?'#f8f6f2':'#fff';
+    html+=`<div class="mcal-cell ${isT?'today-cell':''}" style="background:${bg}" onclick="${dayWks.length?`openDayDetail('${iso}')`:''}" >
+      <div class="mcal-cell-num" style="color:${isT?'#0ea5e9':allDone?'#1d4ed8':hasSkip?'#dc2626':'#bbb'}">${day}</div>
+      <div class="mcal-icons">
+        ${dayWks.map(w=>`<span style="font-size:10px;opacity:${w.status==='done'?1:w.status==='skip'?.4:.7}">${DISC_ICON[w.d]}</span>`).join('')}
+      </div>
+    </div>`;
+  }
+  html+=`</div>`;
+  return html;
+}
+
+function openDayDetail(iso){
+  const dayWks=workouts.filter(w=>w.date===iso);
+  if(!dayWks.length) return;
+  const d=new Date(iso+'T12:00:00');
+  document.getElementById('modal-content').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.04em">${fmt(iso,{weekday:'long',month:'long',day:'numeric'})}</div>
+      </div>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    ${dayWks.map(w=>`
+    <div style="background:#f8f6f2;border-radius:12px;padding:12px 14px;margin-bottom:10px;border-left:4px solid ${DISC_COLOR[w.d]}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <span style="font-weight:700;color:${DISC_COLOR[w.d]};text-transform:capitalize">${DISC_ICON[w.d]} ${w.d}</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn" onclick="markStatus('${w.id}','done')" style="padding:5px 10px;background:${w.status==='done'?'#0ea5e9':'#dbeafe'};color:${w.status==='done'?'#fff':'#0ea5e9'};font-size:12px">✓</button>
+          <button class="btn" onclick="markStatus('${w.id}','skip')" style="padding:5px 10px;background:${w.status==='skip'?'#ef4444':'#fee2e2'};color:${w.status==='skip'?'#fff':'#ef4444'};font-size:12px">✗</button>
+        </div>
+      </div>
+      <div style="font-size:13px;color:#555;line-height:1.5">${esc(w.label)}</div>
+      ${w.duration_min||w.distance_val?`<div style="display:flex;gap:8px;margin-top:6px">
+        ${w.duration_min?`<span class="chip" style="background:#e0f2fe;color:#0ea5e9">⏱ ${fmtMins(w.duration_min)}</span>`:''}
+        ${w.distance_val?`<span class="chip" style="background:#d1fae5;color:#10b981">📏 ${fmtDist(w.distance_val,w.distance_unit)}</span>`:''}
+      </div>`:''}
+      ${w.note?`<div style="font-size:11px;color:#888;font-style:italic;margin-top:4px">📝 ${esc(w.note)}</div>`:''}
+    </div>`).join('')}
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn" style="flex:1;background:#f8f6f2;color:#888;justify-content:center" onclick="closeModal()">Close</button>
+    </div>`;
+  showModal(); modalMode='day';
+}
+
+// ── WORKOUT ROW ─────────────────────────────────────────────
+function wrowHTML(w, opts={}){
+  const done=w.status==='done', skip=w.status==='skip';
+  const td=todayISO(), isToday=w.date===td;
+  const borderCol=done?'#93c5fd':skip?'#fca5a5':isToday?DISC_COLOR[w.d]:'transparent';
+  const bgCol=done?'#f0f9ff':skip?'#fff5f5':'#fff';
+  const labelCol=done?'#0ea5e9':skip?'#ef4444':'#374151';
+  const zc=zoneColor(w.zone);
+  let chips=`<span style="font-weight:700;font-size:12px;text-transform:capitalize;color:${DISC_COLOR[w.d]}">${w.d}</span>`;
+  chips+=` <span class="chip" style="background:${zc}18;color:${zc}">${esc(w.zone)}</span>`;
+  if(isToday) chips+=` <span class="chip pulse" style="background:#fef3c7;color:#f59e0b">⚡ Today</span>`;
+  if(done)    chips+=` <span class="chip" style="background:#dbeafe;color:#0ea5e9">✓ Done</span>`;
+  if(skip)    chips+=` <span class="chip" style="background:#fee2e2;color:#ef4444">✗ Missed</span>`;
+
+  const subLine=opts.showDate?`<div style="font-size:11px;color:#ccc;margin-top:2px;font-weight:500">${w.day} · ${fmt(w.date,{month:'short',day:'numeric'})}</div>`:'';
+  const metaLine=(w.duration_min||w.distance_val)?`<div style="display:flex;gap:8px;margin-top:3px">
+    ${w.duration_min?`<span style="font-size:10px;color:#aaa;font-weight:600">⏱ ${fmtMins(w.duration_min)}</span>`:''}
+    ${w.distance_val?`<span style="font-size:10px;color:#aaa;font-weight:600">📏 ${fmtDist(w.distance_val,w.distance_unit)}</span>`:''}
+  </div>`:'';
+  const noteLine=w.note?`<div style="font-size:11px;color:#888;margin-top:3px;font-style:italic">📝 ${esc(w.note)}</div>`:'';
+
+  return `<div class="wrow" style="background:${bgCol};border-color:${borderCol};${opts.compact?'padding:9px 12px;margin-bottom:5px':''}" onclick="openLog('${w.id}')">
+    <div style="width:${opts.compact?'32px':'40px'};height:${opts.compact?'32px':'40px'};border-radius:${opts.compact?'10px':'12px'};background:${DISC_BG[w.d]};display:flex;align-items:center;justify-content:center;font-size:${opts.compact?'16px':'20px'};flex-shrink:0;margin-top:1px">${DISC_ICON[w.d]}</div>
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:2px">${chips}</div>
+      <div style="font-size:${opts.compact?'12px':'13px'};color:${labelCol};line-height:1.45;font-weight:${done||skip?500:400}">${esc(w.label)}</div>
+      ${metaLine}${subLine}${noteLine}
+    </div>
+    <div style="display:flex;gap:4px;flex-shrink:0;margin-top:1px" onclick="event.stopPropagation()">
+      <div class="check-btn" style="border-color:${done?'#0ea5e9':'#ddd'};background:${done?'#0ea5e9':'transparent'};color:${done?'#fff':'#ccc'}" onclick="markStatus('${w.id}','done')">✓</div>
+      <div class="check-btn" style="border-color:${skip?'#ef4444':'#ddd'};background:${skip?'#fee2e2':'transparent'};color:${skip?'#ef4444':'#ccc'}" onclick="markStatus('${w.id}','skip')">✗</div>
+    </div>
+  </div>`;
+}
+
+// ── MARK STATUS ────────────────────────────────────────────
+function markStatus(id,status){
+  workouts=workouts.map(w=>w.id===id?{...w,status:w.status===status?null:status}:w);
+  save(); renderAll();
+  if(modalMode==='log') openLog(id);
+  if(modalMode==='day'){
+    const w=workouts.find(x=>x.id===id);
+    if(w) openDayDetail(w.date);
+  }
+}
+
+// ── LOG MODAL ──────────────────────────────────────────────
+function openLog(id){
+  const w=workouts.find(x=>x.id===id); if(!w) return;
+  modalMode='log'; modalId=id;
+  const done=w.status==='done', skip=w.status==='skip';
+  document.getElementById('modal-content').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+      <div style="display:flex;gap:10px;align-items:center">
+        <div style="width:46px;height:46px;border-radius:13px;background:${DISC_BG[w.d]};display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0">${DISC_ICON[w.d]}</div>
+        <div>
+          <div style="font-weight:700;font-size:15px;text-transform:capitalize">${esc(w.d)} · ${esc(w.day)}</div>
+          <div style="font-size:12px;color:#bbb">${fmt(w.date,{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div>
+        </div>
+      </div>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div style="background:#f8f6f2;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.65;color:#555;border-left:4px solid ${DISC_COLOR[w.d]}">${esc(w.label)}</div>
+    ${w.duration_min||w.distance_val?`<div style="display:flex;gap:8px;margin-bottom:12px">
+      ${w.duration_min?`<span class="chip" style="background:#e0f2fe;color:#0ea5e9">⏱ ${fmtMins(w.duration_min)}</span>`:''}
+      ${w.distance_val?`<span class="chip" style="background:#d1fae5;color:#10b981">📏 ${fmtDist(w.distance_val,w.distance_unit)}</span>`:''}
+    </div>`:''}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+      <button class="btn" onclick="markStatus('${w.id}','done')" style="background:${done?'#0ea5e9':'#e0f2fe'};color:${done?'#fff':'#0ea5e9'};justify-content:center;padding:12px;font-size:14px">✓ ${done?'Completed!':'Mark Done'}</button>
+      <button class="btn" onclick="markStatus('${w.id}','skip')" style="background:${skip?'#ef4444':'#fee2e2'};color:${skip?'#fff':'#ef4444'};justify-content:center;padding:12px;font-size:14px">✗ ${skip?'Missed':'Mark Missed'}</button>
+    </div>
+    <label class="form-label">Session Notes</label>
+    <textarea id="log-note" rows="3" placeholder="How did it feel? Pace, HR, conditions...">${esc(w.note||'')}</textarea>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn" style="flex:1;background:#1a1a2e;color:#fff;justify-content:center;padding:11px" onclick="saveLog('${w.id}')">Save Note</button>
+      <button class="btn" style="background:#fef2f2;color:#ef4444;padding:11px 14px" onclick="delWk('${w.id}')">🗑</button>
+      <button class="btn" style="background:#f8f6f2;color:#888;padding:11px 14px" onclick="openEdit('${w.id}')">✏️</button>
+    </div>`;
+  showModal();
+}
+function saveLog(id){
+  const note=document.getElementById('log-note').value;
+  workouts=workouts.map(w=>w.id===id?{...w,note}:w);
+  save(); closeModal(); renderAll();
+}
+
+// ── ADD / EDIT MODAL ───────────────────────────────────────
+function openAdd(pre=''){
+  modalMode='add'; modalId=null;
+  renderForm({date:pre,d:'run',zone:'Z1',label:'',note:'',duration_min:'',distance_val:'',distance_unit:'km'});
+}
+function openEdit(id){
+  const w=workouts.find(x=>x.id===id); if(!w) return;
+  modalMode='edit'; modalId=id; renderForm(w);
+}
+function renderForm(w){
+  const zo=ZONES.map(z=>{
+    const sel=w.zone===z; const c=zoneColor(z);
+    return `<button type="button" class="zone-btn"
+      style="background:${sel?c:'#f8f6f2'};color:${sel?'#fff':c};border-color:${sel?c:c+'44'};font-size:11px;padding:7px 2px"
+      onclick="selZone('${z}')">${z}</button>`;
+  }).join('');
+  const di=DISC.map(d=>`<option value="${d}" ${w.d===d?'selected':''}>${DISC_ICON[d]} ${d.charAt(0).toUpperCase()+d.slice(1)}</option>`).join('');
+  document.getElementById('modal-content').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:.04em">${modalMode==='add'?'Add Workout':'Edit Workout'}</div>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="grid2" style="margin-bottom:4px">
+      <div><label class="form-label">Date *</label><input type="date" id="f-date" value="${w.date||''}"/></div>
+      <div><label class="form-label">Discipline *</label><select id="f-disc">${di}</select></div>
+    </div>
+    <label class="form-label">Zone / Intensity</label>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:4px" id="zone-btns">${zo}</div>
+    <input type="hidden" id="f-zone" value="${w.zone||'Z1'}"/>
+    <label class="form-label">Workout Description *</label>
+    <textarea id="f-label" rows="3" placeholder="e.g. Run: 15min wu + 5×4min Z3 with 2min easy + 5min cd">${esc(w.label||'')}</textarea>
+    <div class="grid2" style="margin-top:4px">
+      <div><label class="form-label">Duration (min)</label><input type="number" id="f-dur" min="0" max="600" placeholder="e.g. 60" value="${w.duration_min||''}"/></div>
+      <div><label class="form-label">Distance</label>
+        <div style="display:flex;gap:5px">
+          <input type="number" id="f-dist" min="0" placeholder="0" style="flex:1" value="${w.distance_val||''}"/>
+          <select id="f-dunit" style="width:64px;padding:10px 6px">
+            <option value="km" ${(w.distance_unit||'km')==='km'?'selected':''}>km</option>
+            <option value="m"  ${w.distance_unit==='m'?'selected':''}>m</option>
+            <option value="mi" ${w.distance_unit==='mi'?'selected':''}>mi</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <label class="form-label">Notes (optional)</label>
+    <textarea id="f-note" rows="2" placeholder="Any notes...">${esc(w.note||'')}</textarea>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn" style="flex:1;background:#1a1a2e;color:#fff;justify-content:center;padding:12px" onclick="submitForm()">${modalMode==='add'?'Add Workout':'Save Changes'}</button>
+      ${modalMode==='edit'?`<button class="btn" style="background:#fef2f2;color:#ef4444;padding:12px 16px" onclick="delWk('${w.id}')">🗑</button>`:''}
+    </div>`;
+  showModal();
+}
+function selZone(z){
+  document.getElementById('f-zone').value=z;
+  document.querySelectorAll('#zone-btns .zone-btn').forEach((b,i)=>{
+    const zz=ZONES[i]; const sel=zz===z; const c=zoneColor(zz);
+    b.style.background=sel?c:'#f8f6f2';
+    b.style.color=sel?'#fff':c;
+    b.style.borderColor=sel?c:c+'44';
+  });
+}
+function submitForm(){
+  const date=document.getElementById('f-date').value;
+  const d=document.getElementById('f-disc').value;
+  const zone=document.getElementById('f-zone').value;
+  const label=document.getElementById('f-label').value.trim();
+  const note=document.getElementById('f-note').value.trim();
+  const duration_min=parseFloat(document.getElementById('f-dur').value)||null;
+  const distance_val=parseFloat(document.getElementById('f-dist').value)||null;
+  const distance_unit=document.getElementById('f-dunit').value;
+  if(!date||!label){alert('Please fill in Date and Description.');return;}
+  const day=dayAbbr(date);
+  if(modalMode==='add') workouts.push({id:uid(),date,day,d,zone,label,note,duration_min,distance_val,distance_unit,status:null});
+  else workouts=workouts.map(w=>w.id===modalId?{...w,date,day,d,zone,label,note,duration_min,distance_val,distance_unit}:w);
+  save(); closeModal(); renderAll();
+}
+function delWk(id){
+  if(!confirm('Delete this workout?')) return;
+  workouts=workouts.filter(w=>w.id!==id);
+  save(); closeModal(); renderAll();
+}
+
+// ── MODAL CONTROL ──────────────────────────────────────────
+function showModal(){ document.getElementById('overlay').classList.add('open'); document.body.style.overflow='hidden'; }
+function closeModal(e){
+  if(e&&e.target!==document.getElementById('overlay')) return;
+  document.getElementById('overlay').classList.remove('open');
+  document.body.style.overflow=''; modalMode=null; modalId=null;
+}
+
+// ── TABS ───────────────────────────────────────────────────
+function setTab(t){
+  currentTab=t;
+  const tabs=['dash','today','upcoming','history'];
+  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('on',tabs[i]===t));
+  tabs.forEach(p=>document.getElementById('panel-'+p).classList.toggle('hidden',p!==t));
+  renderAll();
+}
+
+// ── INIT ───────────────────────────────────────────────────
+load();
+renderAll();
+</script>
+</body>
+</html>
